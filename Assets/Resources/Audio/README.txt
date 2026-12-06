@@ -1,0 +1,1 @@
+Optional overrides: clips named crystal, jump, land, step, hurt, splash, door, checkpoint, key, plate, portalOpen, complete, click, talk, music0-3, ambient0-2 are loaded automatically from this folder (Resources/Audio).
