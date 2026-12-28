@@ -98,6 +98,9 @@ MonoBehaviour:
   m_EditorClassIdentifier: Assembly-CSharp::Crystal
   value: 1
   rotateSpeed: 60
+  pickupClip: {fileID: 0}
+  pickupVolume: 0.8
+  pickupVfxPrefab: {fileID: 4942061882992652280, guid: 2534d52b788dcae45b5213aae38ec034, type: 3}
 --- !u!136 &-8872485924907906595
 CapsuleCollider:
   m_ObjectHideFlags: 0
