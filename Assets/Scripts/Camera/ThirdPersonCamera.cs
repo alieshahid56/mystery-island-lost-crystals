@@ -2,64 +2,57 @@ using UnityEngine;
 
 public class ThirdPersonCamera : MonoBehaviour
 {
-    [Header("Target")]
-    public Transform target;
-    public Vector3 lookOffset = new Vector3(0f, 1.4f, 0f);
+    [Header("Target & Framing")]
+    [SerializeField] private Transform target;
+    [SerializeField] private Vector3 pivotOffset = new Vector3(0f, 1.6f, 0f);
+    [SerializeField] private float distance = 5f;
+    [SerializeField] private float mouseSensitivity = 3f;
+    [SerializeField] private Vector2 pitchLimits = new Vector2(-20f, 65f);
 
-    [Header("Framing")]
-    public float distance = 4.8f;
-    public float height = 2.2f;
-    public float followSmoothTime = 0.08f;
-
-    [Header("Orbit Settings")]
-    public float mouseSensitivity = 2.5f;
-    public float minPitch = -10f;
-    public float maxPitch = 55f;
-    public bool requireRightMouseToOrbit = true;
+    [Header("Obstacle Avoidance")]
+    [SerializeField] private LayerMask obstacleMask = ~0;
+    [SerializeField] private float cameraRadius = 0.3f;
+    [SerializeField] private float collisionBuffer = 0.15f;
+    [SerializeField] private float smoothSpeed = 14f;
 
     private float yaw;
-    private float pitch = 12f;
-    private Vector3 currentVelocity;
+    private float pitch = 15f;
+    private float currentDistance;
 
-    void Start()
+    private void Start()
     {
-        if (target == null)
+        currentDistance = distance;
+        if (target != null)
         {
-            GameObject player = GameObject.FindGameObjectWithTag("Player");
-            if (player != null)
-            {
-                target = player.transform;
-            }
+            yaw = target.eulerAngles.y;
         }
-
-        Vector3 angles = transform.eulerAngles;
-        yaw = angles.y;
-        pitch = NormalizeAngle(angles.x);
     }
 
-    void LateUpdate()
+    private void LateUpdate()
     {
         if (target == null) return;
 
-        bool canOrbit = !requireRightMouseToOrbit || Input.GetMouseButton(1);
-        if (canOrbit)
-        {
-            yaw += Input.GetAxis("Mouse X") * mouseSensitivity;
-            pitch -= Input.GetAxis("Mouse Y") * mouseSensitivity;
-            pitch = Mathf.Clamp(pitch, minPitch, maxPitch);
-        }
+        yaw += Input.GetAxis("Mouse X") * mouseSensitivity;
+        pitch -= Input.GetAxis("Mouse Y") * mouseSensitivity;
+        pitch = Mathf.Clamp(pitch, pitchLimits.x, pitchLimits.y);
 
+        Vector3 pivot = target.position + pivotOffset;
         Quaternion rotation = Quaternion.Euler(pitch, yaw, 0f);
-        Vector3 focusPoint = target.position + lookOffset;
-        Vector3 desiredPosition = focusPoint - (rotation * Vector3.forward * distance) + Vector3.up * (height * 0.25f);
+        Vector3 desiredDir = rotation * Vector3.back;
 
-        transform.position = Vector3.SmoothDamp(transform.position, desiredPosition, ref currentVelocity, followSmoothTime);
-        transform.LookAt(focusPoint);
+        float targetDistance = ComputeSafeDistance(pivot, desiredDir, distance);
+        currentDistance = Mathf.Lerp(currentDistance, targetDistance, Time.deltaTime * smoothSpeed);
+
+        transform.position = pivot + desiredDir * currentDistance;
+        transform.LookAt(pivot);
     }
 
-    private static float NormalizeAngle(float angle)
+    private float ComputeSafeDistance(Vector3 pivot, Vector3 direction, float maxDistance)
     {
-        if (angle > 180f) angle -= 360f;
-        return angle;
+        if (Physics.SphereCast(pivot, cameraRadius, direction, out RaycastHit hit, maxDistance, obstacleMask, QueryTriggerInteraction.Ignore))
+        {
+            return Mathf.Max(hit.distance - collisionBuffer, 0.5f);
+        }
+        return maxDistance;
     }
 }
